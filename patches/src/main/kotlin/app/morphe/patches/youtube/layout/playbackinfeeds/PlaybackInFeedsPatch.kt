@@ -31,11 +31,7 @@ private const val EXTENSION_CONTROLLER_INTERFACE =
     $$"Lapp/morphe/extension/youtube/patches/PlaybackInFeedsPatch$PlaybackInFeedsController;"
 
 @Suppress("unused")
-val playbackInFeedsPatch = bytecodePatch(
-    name = "Playback in feeds",
-    description = "Adds the 'Playback in feeds' setting of YouTube to the Morphe settings, " +
-            "where it is always available even if YouTube hides it."
-) {
+val playbackInFeedsPatch = bytecodePatch {
     dependsOn(
         sharedExtensionPatch,
         settingsPatch,

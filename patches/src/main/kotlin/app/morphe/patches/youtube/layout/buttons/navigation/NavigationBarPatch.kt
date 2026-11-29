@@ -125,11 +125,7 @@ private val navigationBarResourcePatch = resourcePatch {
     }
 }
 
-val navigationBarPatch = bytecodePatch(
-    name = "Navigation bar",
-    description = "Adds options to hide and change the bottom navigation bar (such as the Shorts button) "
-            + "and the upper navigation toolbar."
-) {
+val navigationBarPatch = bytecodePatch {
     dependsOn(
         sharedExtensionPatch,
         settingsPatch,

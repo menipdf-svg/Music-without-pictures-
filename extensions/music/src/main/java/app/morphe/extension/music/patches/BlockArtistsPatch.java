@@ -6,6 +6,8 @@ import android.media.AudioManager;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 
+import app.morphe.extension.music.settings.Settings;
+
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -34,22 +36,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @SuppressWarnings("unused")
 public final class BlockArtistsPatch {
 
-    /**
-     * Changed by the patch to the list the user entered.
-     */
-    private static String getBlockedArtists() {
-        return "";
-    }
-
-    /**
-     * Changed by the patch to the list the user entered.
-     */
-    private static String getAllowedArtists() {
-        return "";
-    }
-
-    private static volatile List<String> blocked;
-    private static volatile List<String> allowed;
+    private static volatile String blockedRaw;
+    private static volatile String allowedRaw;
+    private static volatile List<String> blocked = new ArrayList<>();
+    private static volatile List<String> allowed = new ArrayList<>();
 
     /**
      * Video id to whether the song is not allowed. Only found answers are stored.
@@ -61,10 +51,21 @@ public final class BlockArtistsPatch {
     private static long burstStart;
     private static int burstSkips;
 
+    /**
+     * The lists are read from the app settings every time, so a change takes effect at once.
+     */
     private static boolean enabled() {
-        if (blocked == null) {
-            blocked = parseList(getBlockedArtists());
-            allowed = parseList(getAllowedArtists());
+        if (!Settings.BLOCK_ARTISTS_ENABLED.get()) return false;
+
+        String b = Settings.BLOCKED_ARTISTS.get();
+        String a = Settings.ALLOWED_ARTISTS.get();
+        if (!b.equals(blockedRaw) || !a.equals(allowedRaw)) {
+            blocked = parseList(b);
+            allowed = parseList(a);
+            blockedRaw = b;
+            allowedRaw = a;
+            // Earlier answers were made with the old lists.
+            verdicts.clear();
         }
         return !blocked.isEmpty() || !allowed.isEmpty();
     }

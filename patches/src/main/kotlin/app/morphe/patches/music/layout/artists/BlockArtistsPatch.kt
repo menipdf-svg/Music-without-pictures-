@@ -1,96 +1,60 @@
 package app.morphe.patches.music.layout.artists
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.music.misc.extension.sharedExtensionPatch
+import app.morphe.patches.music.misc.settings.PreferenceScreen
+import app.morphe.patches.music.misc.settings.settingsPatch
 import app.morphe.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patches.music.video.information.musicVideoIdHook
 import app.morphe.patches.music.video.information.musicVideoInformationPatch
 import app.morphe.patches.music.video.playerresponse.Hook
 import app.morphe.patches.music.video.playerresponse.addPlayerResponseMethodHook
 import app.morphe.patches.music.video.playerresponse.musicPlayerResponseMethodHookPatch
-import java.util.logging.Logger
+import app.morphe.patches.shared.misc.settings.preference.InputType
+import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
+import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
+import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
+import app.morphe.patches.shared.misc.settings.preference.TextPreference
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/music/patches/BlockArtistsPatch;"
-
-/**
- * A string as a smali literal. Everything outside plain ASCII is escaped.
- */
-private fun String.toSmaliLiteral(): String = buildString {
-    append('"')
-    for (c in this@toSmaliLiteral) {
-        when {
-            c == '"' -> append("\\\"")
-            c == '\\' -> append("\\\\")
-            c == '\n' -> append("\\n")
-            c == '\r' -> append("\\r")
-            c == '\t' -> append("\\t")
-            c.code in 32..126 -> append(c)
-            else -> append("\\u%04x".format(c.code))
-        }
-    }
-    append('"')
-}
 
 @Suppress("unused")
 val blockArtistsMusicPatch = bytecodePatch(
     name = "Block artists",
-    description = "Skips songs by artists you block, or by every artist that is not on your allowed list.",
+    description = "Adds a settings screen in YouTube Music where you block artists, " +
+        "or allow only the artists you choose. Songs by other artists are skipped.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
 
     dependsOn(
         sharedExtensionPatch,
+        settingsPatch,
         musicVideoInformationPatch,
         musicPlayerResponseMethodHookPatch,
     )
 
-    val blockedArtists by stringOption(
-        key = "blockedArtists",
-        title = "Blocked artists",
-        description = "Artist names to skip, separated by commas or new lines. " +
-            "A song is skipped when one of its artists is on this list.",
-    )
-
-    val allowedArtists by stringOption(
-        key = "allowedArtists",
-        title = "Allowed artists",
-        description = "Artist names that may play, separated by commas or new lines. " +
-            "When this is not empty, every song by an artist that is not on this list is skipped.",
-    )
-
     execute {
-        val logger = Logger.getLogger("BlockArtistsPatch")
-
-        val blocked = blockedArtists?.trim().orEmpty()
-        val allowed = allowedArtists?.trim().orEmpty()
-
-        if (blocked.isEmpty() && allowed.isEmpty()) {
-            logger.info("Block artists: both lists are empty, nothing is blocked")
-            return@execute
-        }
-
-        // The lists are written into the extension.
-        val extensionClass = mutableClassDefBy(EXTENSION_CLASS)
-        fun setList(methodName: String, value: String) {
-            val method = extensionClass.methods.firstOrNull { it.name == methodName }
-                ?: throw PatchException("Block artists: $methodName was not found in the extension")
-            method.addInstructions(
-                0,
-                """
-                    const-string v0, ${value.toSmaliLiteral()}
-                    return-object v0
-                """,
+        // The lists are edited inside the YouTube Music settings.
+        PreferenceScreen.GENERAL.addPreferences(
+            PreferenceScreenPreference(
+                key = "morphe_music_block_artists_screen",
+                sorting = Sorting.UNSORTED,
+                preferences = setOf(
+                    SwitchPreference("morphe_music_block_artists_enabled"),
+                    TextPreference(
+                        key = "morphe_music_blocked_artists",
+                        inputType = InputType.TEXT_MULTI_LINE
+                    ),
+                    TextPreference(
+                        key = "morphe_music_allowed_artists",
+                        inputType = InputType.TEXT_MULTI_LINE
+                    )
+                )
             )
-        }
-        setList("getBlockedArtists", blocked)
-        setList("getAllowedArtists", allowed)
+        )
 
-        // Early, before a song is loaded: find out who the artist is, so the answer is ready
-        // when the song becomes the current one.
+        // Early, before a song is loaded: find out who the artist is.
         addPlayerResponseMethodHook(
             Hook.VideoId("$EXTENSION_CLASS->prefetch(Ljava/lang/String;)V")
         )

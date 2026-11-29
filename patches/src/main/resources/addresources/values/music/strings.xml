@@ -700,4 +700,15 @@ Required cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISID
     <!-- misc.spoof.appversion.spoofAppVersionPatch -->
     <string name="morphe_music_spoof_app_version_target_entry_8_23_51">8.23.51 - Disable bold icons</string>
     <string name="morphe_music_spoof_app_version_target_entry_9_13_51">9.13.51 - Restore Player Up next, Lyrics, and Related tabs</string>
+
+    <!-- layout.artists.blockArtistsMusicPatch -->
+    <string name="morphe_music_block_artists_screen_title">Block artists</string>
+    <string name="morphe_music_block_artists_screen_summary">Skip songs by artists you block, or by artists that are not on your allowed list</string>
+    <string name="morphe_music_block_artists_enabled_title">Enable artist blocking</string>
+    <string name="morphe_music_block_artists_enabled_summary_on">Songs by blocked artists are skipped</string>
+    <string name="morphe_music_block_artists_enabled_summary_off">Nothing is skipped</string>
+    <string name="morphe_music_blocked_artists_title">Blocked artists</string>
+    <string name="morphe_music_blocked_artists_summary">Artists to skip. One name per line, or separated by commas.</string>
+    <string name="morphe_music_allowed_artists_title">Allowed artists</string>
+    <string name="morphe_music_allowed_artists_summary">When not empty, only these artists play and every other artist is skipped. One name per line, or separated by commas.</string>
 </resources>

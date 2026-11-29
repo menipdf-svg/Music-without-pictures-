@@ -75,6 +75,11 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting CUSTOM_FILTER = new BooleanSetting("morphe_music_custom_filter", FALSE);
     public static final StringSetting CUSTOM_FILTER_STRINGS = new StringSetting("morphe_music_custom_filter_strings", "", true, parent(CUSTOM_FILTER));
 
+    // Block artists
+    public static final BooleanSetting BLOCK_ARTISTS_ENABLED = new BooleanSetting("morphe_music_block_artists_enabled", FALSE);
+    public static final StringSetting BLOCKED_ARTISTS = new StringSetting("morphe_music_blocked_artists", "", false, parent(BLOCK_ARTISTS_ENABLED));
+    public static final StringSetting ALLOWED_ARTISTS = new StringSetting("morphe_music_allowed_artists", "", false, parent(BLOCK_ARTISTS_ENABLED));
+
     // Settings menu filter
     public static final StringSetting SETTINGS_MENU_FILTER_STRINGS = new StringSetting("morphe_music_settings_menu_filter_strings", "", true);
     public static final StringSetting SETTINGS_MENU_FILTER_DISCOVERED = new StringSetting("morphe_music_settings_menu_filter_discovered", "", true, false);

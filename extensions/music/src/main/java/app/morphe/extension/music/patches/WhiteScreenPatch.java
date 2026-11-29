@@ -55,7 +55,7 @@ public final class WhiteScreenPatch {
      * A white 16:9 PNG with a play icon in the middle, stored in this repository.
      */
     private static final String WHITE_IMAGE_URL =
-            "https://raw.githubusercontent.com/menipdf-svg/YouTube-without-pictures/main/assets/white-screen/placeholder-music.png";
+            "https://raw.githubusercontent.com/menipdf-svg/Music-without-pictures-/main/assets/white-screen/placeholder-music.png";
 
     /**
      * A music note (256x256 PNG, transparent background), drawn in the middle of a video.

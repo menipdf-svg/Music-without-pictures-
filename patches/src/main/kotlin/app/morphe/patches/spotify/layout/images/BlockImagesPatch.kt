@@ -3,7 +3,6 @@ package app.morphe.patches.spotify.layout.images
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patches.spotify.misc.extension.spotifyExtensionPatch
 import app.morphe.patches.spotify.shared.Constants.COMPATIBILITY_SPOTIFY
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -143,7 +142,7 @@ val blockImagesPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_SPOTIFY)
 
-    dependsOn(spotifyExtensionPatch)
+    extendWith("extensions/spotify/spotify.mpe")
 
     execute {
         val logger = Logger.getLogger("BlockImagesPatch")

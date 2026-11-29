@@ -52,6 +52,13 @@ public final class WhiteScreenPatch {
     private static final boolean WHITE_SCREEN_ENABLED = true;
 
     /**
+     * A white 16:9 PNG with a play icon in the middle, stored in this repository.
+     * Thumbnails reach the screen through paths the decode hooks do not see, so every image URL is changed to this one.
+     */
+    private static final String WHITE_IMAGE_URL =
+            "https://raw.githubusercontent.com/menipdf-svg/Music-without-pictures-/main/assets/white-screen/placeholder.png";
+
+    /**
      * The play icon on a white background (96x96 PNG), drawn in the middle of a video.
      */
     private static final String ICON_BASE64 =
@@ -131,8 +138,11 @@ public final class WhiteScreenPatch {
      * @param originalURL Every image URL the app loads.
      */
     public static String overrideImageURL(String originalURL) {
-        // The placeholder is drawn locally, nothing is fetched for it.
-        return originalURL;
+        if (!WHITE_SCREEN_ENABLED || originalURL == null || originalURL.isEmpty()) {
+            return originalURL;
+        }
+
+        return WHITE_IMAGE_URL;
     }
 
     /**

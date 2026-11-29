@@ -33,7 +33,10 @@ private const val LAYOUT_COMPONENTS_FILTER =
     "Lapp/morphe/extension/music/patches/components/LayoutComponentsFilter;"
 
 @Suppress("unused")
-val hideLayoutComponentsPatch = bytecodePatch {
+val hideLayoutComponentsPatch = bytecodePatch(
+    name = "Hide layout components",
+    description = "Adds options to hide general layout components."
+) {
     dependsOn(
         sharedExtensionPatch,
         settingsPatch,

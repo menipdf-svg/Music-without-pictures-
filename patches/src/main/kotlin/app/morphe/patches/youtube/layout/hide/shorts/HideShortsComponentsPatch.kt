@@ -99,7 +99,10 @@ private val hideShortsComponentsResourcePatch = resourcePatch {
 private const val EXTENSION_FILTER = "Lapp/morphe/extension/youtube/patches/components/ShortsFilter;"
 
 @Suppress("unused")
-val hideShortsComponentsPatch = bytecodePatch {
+val hideShortsComponentsPatch = bytecodePatch(
+    name = "Hide Shorts components",
+    description = "Adds options to hide components related to Shorts."
+) {
     dependsOn(
         engagementPanelHookPatch,
         hideShortsComponentsResourcePatch,

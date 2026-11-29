@@ -9,6 +9,7 @@ import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.Base64;
@@ -16,6 +17,7 @@ import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewParent;
+import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 
@@ -48,12 +50,6 @@ public final class WhiteScreenPatch {
      * Always on. There is no setting for it.
      */
     private static final boolean WHITE_SCREEN_ENABLED = true;
-
-    /**
-     * A white 16:9 PNG with a play icon in the middle, stored in this repository.
-     */
-    private static final String WHITE_IMAGE_URL =
-            "https://raw.githubusercontent.com/menipdf-svg/Music-without-pictures-/main/assets/white-screen/placeholder.png";
 
     /**
      * The play icon on a white background (96x96 PNG), drawn in the middle of a video.
@@ -135,11 +131,8 @@ public final class WhiteScreenPatch {
      * @param originalURL Every image URL the app loads.
      */
     public static String overrideImageURL(String originalURL) {
-        if (!WHITE_SCREEN_ENABLED || originalURL == null || originalURL.isEmpty()) {
-            return originalURL;
-        }
-
-        return WHITE_IMAGE_URL;
+        // The placeholder is drawn locally, nothing is fetched for it.
+        return originalURL;
     }
 
     /**
@@ -235,5 +228,80 @@ public final class WhiteScreenPatch {
      */
     public static void setZOrderOnTop(SurfaceView surfaceView, boolean onTop) {
         surfaceView.setZOrderOnTop(!WHITE_SCREEN_ENABLED && onTop);
+    }
+
+    /**
+     * Images smaller than this (in pixels) are icons and stay as they are.
+     */
+    private static final int MIN_IMAGE_SIZE = 100;
+
+    /**
+     * Injection point. Replaces {@link ImageView#setImageDrawable(Drawable)}.
+     * Large pictures (covers, thumbnails, artist photos) show the placeholder, small icons stay.
+     */
+    public static void setImageDrawable(ImageView imageView, @Nullable Drawable drawable) {
+        if (WHITE_SCREEN_ENABLED && drawable != null && drawable instanceof BitmapDrawable
+                && drawable.getIntrinsicWidth() >= MIN_IMAGE_SIZE
+                && drawable.getIntrinsicHeight() >= MIN_IMAGE_SIZE) {
+            drawable = new PlaceholderDrawable();
+        }
+        imageView.setImageDrawable(drawable);
+    }
+
+    /**
+     * Injection point. Replaces {@link ImageView#setImageBitmap(Bitmap)}.
+     */
+    public static void setImageBitmap(ImageView imageView, @Nullable Bitmap bitmap) {
+        if (WHITE_SCREEN_ENABLED && bitmap != null
+                && bitmap.getWidth() >= MIN_IMAGE_SIZE && bitmap.getHeight() >= MIN_IMAGE_SIZE) {
+            imageView.setImageDrawable(new PlaceholderDrawable());
+            return;
+        }
+        imageView.setImageBitmap(bitmap);
+    }
+
+    /**
+     * Injection point. Called with every bitmap the app decodes (covers, thumbnails, photos).
+     * Large ones become a small placeholder of the same shape, so the pictures never show.
+     */
+    @Nullable
+    public static Bitmap replaceBitmap(@Nullable Bitmap bitmap) {
+        try {
+            if (!WHITE_SCREEN_ENABLED || bitmap == null) return bitmap;
+            int width = bitmap.getWidth();
+            int height = bitmap.getHeight();
+            // Icons and thin backgrounds stay, only picture-shaped bitmaps are replaced.
+            if (width < 48 || height < 48) return bitmap;
+            float ratio = (float) Math.max(width, height) / Math.min(width, height);
+            if (ratio > 2.2f) return bitmap;
+
+            float scale = 360f / Math.max(width, height);
+            int newWidth = Math.max(1, Math.round(width * scale));
+            int newHeight = Math.max(1, Math.round(height * scale));
+
+            Bitmap result = Bitmap.createBitmap(newWidth, newHeight, Bitmap.Config.RGB_565);
+            Canvas canvas = new Canvas(result);
+            PlaceholderDrawable drawable = new PlaceholderDrawable();
+            drawable.setBounds(0, 0, newWidth, newHeight);
+            drawable.draw(canvas);
+            return result;
+        } catch (Throwable ex) {
+            return bitmap;
+        }
+    }
+
+    /**
+     * Injection point. Called with every drawable decoded by ImageDecoder.
+     */
+    @Nullable
+    public static Drawable replaceDrawable(@Nullable Drawable drawable) {
+        try {
+            if (!WHITE_SCREEN_ENABLED || !(drawable instanceof BitmapDrawable bitmapDrawable)) return drawable;
+            Bitmap replaced = replaceBitmap(bitmapDrawable.getBitmap());
+            if (replaced == bitmapDrawable.getBitmap()) return drawable;
+            return new BitmapDrawable(null, replaced);
+        } catch (Throwable ex) {
+            return drawable;
+        }
     }
 }

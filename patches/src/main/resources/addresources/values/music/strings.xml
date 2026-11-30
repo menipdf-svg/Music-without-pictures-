@@ -708,7 +708,7 @@ Required cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISID
     <string name="morphe_music_block_artists_enabled_summary_on">Songs by blocked artists are skipped</string>
     <string name="morphe_music_block_artists_enabled_summary_off">Nothing is skipped</string>
     <string name="morphe_music_blocked_artists_title">Blocked artists</string>
-    <string name="morphe_music_blocked_artists_summary">Artists to skip. One name per line, or separated by commas.</string>
+    <string name="morphe_music_blocked_artists_summary">Artists to skip. One name or channel link (like https://music.youtube.com/@billieeilish) per line, or separated by commas.</string>
     <string name="morphe_music_allowed_artists_title">Allowed artists</string>
-    <string name="morphe_music_allowed_artists_summary">When not empty, only these artists play and every other artist is skipped. One name per line, or separated by commas.</string>
+    <string name="morphe_music_allowed_artists_summary">When not empty, only these artists play and every other artist is skipped. One name or channel link (like https://music.youtube.com/@billieeilish) per line, or separated by commas.</string>
 </resources>

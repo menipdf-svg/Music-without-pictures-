@@ -143,7 +143,8 @@ public final class BlockArtistsPatch {
             }
 
             JSONObject json = new JSONObject(body.toString());
-            return normalize(json.optString("author_name", "") + " , " + json.optString("title", ""));
+            return normalize(json.optString("author_name", "") + " , " + json.optString("title", "")
+                    + " , " + json.optString("author_url", ""));
         } finally {
             connection.disconnect();
         }
@@ -192,14 +193,82 @@ public final class BlockArtistsPatch {
         }
     }
 
+    /**
+     * Channel link to the channel's display name, once it was looked up.
+     */
+    private static final Map<String, String> linkNames = new ConcurrentHashMap<>();
+    private static final Set<String> linksInFlight = ConcurrentHashMap.newKeySet();
+    private static final java.util.regex.Pattern CHANNEL_PATH =
+            java.util.regex.Pattern.compile("youtube\\.com/(@[^/?#\\s]+|channel/[^/?#\\s]+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern OG_TITLE =
+            java.util.regex.Pattern.compile("<meta property=\"og:title\" content=\"([^\"]+)\"");
+
     private static List<String> parseList(String text) {
         List<String> result = new ArrayList<>();
         if (text == null) return result;
         for (String part : text.split("[,;|\\n\\r]+")) {
+            java.util.regex.Matcher matcher = CHANNEL_PATH.matcher(part);
+            if (matcher.find()) {
+                // A channel link, e.g. https://music.youtube.com/@billieeilish
+                String path = matcher.group(1);
+                String handle = normalize(path.replace("channel/", "")).trim();
+                if (!handle.isEmpty()) result.add(handle);
+                String name = linkNames.get(path);
+                if (name != null) {
+                    String normalized = normalize(name).trim();
+                    if (!normalized.isEmpty()) result.add(normalized);
+                } else {
+                    resolveLinkAsync(path);
+                }
+                continue;
+            }
             String name = normalize(part).trim();
             if (!name.isEmpty()) result.add(name);
         }
         return result;
+    }
+
+    /**
+     * Finds the display name of a channel link, so that songs can be matched by artist name.
+     */
+    private static void resolveLinkAsync(final String path) {
+        if (!linksInFlight.add(path)) return;
+        Thread thread = new Thread(() -> {
+            try {
+                URL url = new URL("https://www.youtube.com/" + path);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(4000);
+                connection.setReadTimeout(4000);
+                connection.setRequestProperty("Accept-Language", "en");
+                try {
+                    if (connection.getResponseCode() != 200) return;
+                    StringBuilder body = new StringBuilder();
+                    try (InputStream in = connection.getInputStream();
+                         BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
+                        char[] buffer = new char[4096];
+                        int count;
+                        while ((count = reader.read(buffer)) > 0 && body.length() < 400000) {
+                            body.append(buffer, 0, count);
+                        }
+                    }
+                    java.util.regex.Matcher matcher = OG_TITLE.matcher(body);
+                    if (matcher.find()) {
+                        String title = matcher.group(1).replace("&amp;", "&").replace("&#39;", "'").replace("&quot;", "\"");
+                        linkNames.put(path, title);
+                        // Read the lists again, now that the name is known.
+                        blockedRaw = null;
+                        allowedRaw = null;
+                    }
+                } finally {
+                    connection.disconnect();
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                linksInFlight.remove(path);
+            }
+        }, "BlockArtistsLink");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     /**

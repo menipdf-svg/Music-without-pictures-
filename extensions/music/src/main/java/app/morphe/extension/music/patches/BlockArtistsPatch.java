@@ -7,6 +7,7 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.shared.Utils;
 
 import org.json.JSONObject;
 
@@ -86,7 +87,11 @@ public final class BlockArtistsPatch {
      */
     public static void onVideoChanged(String videoId) {
         try {
-            if (videoId == null || videoId.isEmpty() || !enabled()) return;
+            if (videoId == null || videoId.isEmpty()) return;
+            if (!enabled()) {
+                debug("off or lists empty");
+                return;
+            }
             currentVideoId = videoId;
 
             Boolean verdict = verdicts.get(videoId);
@@ -99,15 +104,29 @@ public final class BlockArtistsPatch {
         }
     }
 
+    /**
+     * Temporary, for the test build: shows what the patch sees.
+     */
+    private static void debug(String message) {
+        try {
+            Utils.showToastShort("Block artists: " + message);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void lookupAsync(final String videoId) {
         if (verdicts.containsKey(videoId) || !lookupsInFlight.add(videoId)) return;
 
         Thread thread = new Thread(() -> {
             try {
                 String text = fetchArtistText(videoId);
-                if (text == null) return;
+                if (text == null) {
+                    debug("lookup failed");
+                    return;
+                }
 
                 boolean notAllowed = isNotAllowed(text);
+                debug((notAllowed ? "skip: " : "play: ") + text.trim());
                 verdicts.put(videoId, notAllowed);
 
                 // The song may have become the current one while it was looked up.

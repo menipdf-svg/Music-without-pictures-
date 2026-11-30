@@ -63,6 +63,21 @@ jobs:
           name: patches
           path: patches/build/libs
 
+      # Test build of the artist-block branch: a pre-release with a direct download link.
+      # It is not "latest" and does not touch patches-bundle.json, so the normal source is unaffected.
+      - name: Publish test pre-release
+        if: github.ref == 'refs/heads/artist-block'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MPP="$(ls patches/build/libs/patches-*.mpp | grep -v -e sources -e javadoc | head -n 1)"
+          cp "$MPP" "music-without-pictures-artist-test-$VERSION.mpp"
+          gh release create "artist-test-$VERSION" "music-without-pictures-artist-test-$VERSION.mpp" \
+            --target "$GITHUB_SHA" \
+            --prerelease --latest=false \
+            --title "Artist block test $VERSION" \
+            --notes "Test build of the artist-block branch (${GITHUB_SHA::7}). Download the .mpp and add it in Morphe Manager."
+
       - name: Publish release
         if: github.ref == 'refs/heads/main'
         env:
